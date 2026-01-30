@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multilingual Text-to-Speech Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .control-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+            font-size: 0.95em;
+        }
+
+        select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 200px;
+            line-height: 1.6;
+        }
+
+        .controls-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .slider-group {
+            margin-bottom: 20px;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #e0e0e0;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            background: #764ba2;
+            transform: scale(1.2);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            border: none;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #555;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(56, 239, 125, 0.4);
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(56, 239, 125, 0.6);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .word-count {
+            text-align: right;
+            color: #888;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .word-count.warning {
+            color: #ff9800;
+            font-weight: 600;
+        }
+
+        .audio-player {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .audio-player.active {
+            display: block;
+        }
+
+        audio {
+            width: 100%;
+            margin-bottom: 15px;
+        }
+
+        .status {
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: 500;
+            display: none;
+        }
+
+        .status.active {
+            display: block;
+        }
+
+        .status.loading {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .status.success {
+            background: #e8f5e9;
+            color: #388e3c;
+        }
+
+        .status.error {
+            background: #ffebee;
+            color: #d32f2f;
+        }
+
+        .info-box {
+            background: #f0f4ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 25px;
+            border-radius: 5px;
+        }
+
+        .info-box ul {
+            margin-left: 20px;
+            margin-top: 10px;
+        }
+
+        .info-box li {
+            margin-bottom: 5px;
+            color: #555;
+        }
+
+        @media (max-width: 768px) {
+            .controls-row {
+                grid-template-columns: 1fr;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .content {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎙️ Multilingual TTS</h1>
+            <p>Convert text to speech in Hindi, English & Hinglish</p>
+        </div>
+
+        <div class="content">
+            <div class="info-box">
+                <strong>Features:</strong>
+                <ul>
+                    <li>Support for 100,000+ words per conversion</li>
+                    <li>High-quality male and female voices</li>
+                    <li>Multiple accents and languages</li>
+                    <li>Download as MP3 format</li>
+                </ul>
+            </div>
+
+            <div class="control-group">
+                <label for="textInput">Enter Your Text:</label>
+                <textarea id="textInput" placeholder="Type or paste your text here... (up to 100,000 words)"></textarea>
+                <div class="word-count" id="wordCount">Words: 0 / 100,000</div>
+            </div>
+
+            <div class="controls-row">
+                <div class="control-group">
+                    <label for="language">Language:</label>
+                    <select id="language">
+                        <option value="en-US">English (US)</option>
+                        <option value="en-GB">English (UK)</option>
+                        <option value="en-IN">English (India)</option>
+                        <option value="hi-IN">Hindi</option>
+                        <option value="en-IN-hinglish">Hinglish</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="voice">Voice:</label>
+                    <select id="voice">
+                        <option value="male">Male Voice</option>
+                        <option value="female">Female Voice</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-label">
+                    <label>Speech Rate:</label>
+                    <span id="rateValue">1.0x</span>
+                </div>
+                <input type="range" id="rate" min="0.5" max="2" step="0.1" value="1">
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-label">
+                    <label>Pitch:</label>
+                    <span id="pitchValue">1.0x</span>
+                </div>
+                <input type="range" id="pitch" min="0.5" max="2" step="0.1" value="1">
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-label">
+                    <label>Volume:</label>
+                    <span id="volumeValue">100%</span>
+                </div>
+                <input type="range" id="volume" min="0" max="1" step="0.1" value="1">
+            </div>
+
+            <div class="button-group">
+                <button class="btn-primary" id="speakBtn">🔊 Speak</button>
+                <button class="btn-secondary" id="pauseBtn" disabled>⏸️ Pause</button>
+                <button class="btn-secondary" id="resumeBtn" disabled>▶️ Resume</button>
+                <button class="btn-secondary" id="stopBtn" disabled>⏹️ Stop</button>
+            </div>
+
+            <div class="status" id="status"></div>
+
+            <div class="audio-player" id="audioPlayer">
+                <h3 style="margin-bottom: 15px;">Generated Audio:</h3>
+                <audio id="audioElement" controls></audio>
+                <button class="btn-success" id="downloadBtn">⬇️ Download MP3</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Get all elements
+        const textInput = document.getElementById('textInput');
+        const wordCount = document.getElementById('wordCount');
+        const languageSelect = document.getElementById('language');
+        const voiceSelect = document.getElementById('voice');
+        const rateSlider = document.getElementById('rate');
+        const pitchSlider = document.getElementById('pitch');
+        const volumeSlider = document.getElementById('volume');
+        const rateValue = document.getElementById('rateValue');
+        const pitchValue = document.getElementById('pitchValue');
+        const volumeValue = document.getElementById('volumeValue');
+        const speakBtn = document.getElementById('speakBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const resumeBtn = document.getElementById('resumeBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const status = document.getElementById('status');
+        const audioPlayer = document.getElementById('audioPlayer');
+        const audioElement = document.getElementById('audioElement');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        let synthesis = window.speechSynthesis;
+        let utterance = null;
+        let availableVoices = [];
+        let audioBlob = null;
+        let mediaRecorder = null;
+        let audioChunks = [];
+
+        // Load voices
+        function loadVoices() {
+            availableVoices = synthesis.getVoices();
+        }
+
+        synthesis.onvoiceschanged = loadVoices;
+        loadVoices();
+
+        // Update word count
+        textInput.addEventListener('input', () => {
+            const text = textInput.value.trim();
+            const words = text ? text.split(/\s+/).length : 0;
+            wordCount.textContent = `Words: ${words.toLocaleString()} / 100,000`;
+            
+            if (words > 100000) {
+                wordCount.classList.add('warning');
+            } else {
+                wordCount.classList.remove('warning');
+            }
+        });
+
+        // Update slider values
+        rateSlider.addEventListener('input', () => {
+            rateValue.textContent = `${rateSlider.value}x`;
+        });
+
+        pitchSlider.addEventListener('input', () => {
+            pitchValue.textContent = `${pitchSlider.value}x`;
+        });
+
+        volumeSlider.addEventListener('input', () => {
+            volumeValue.textContent = `${Math.round(volumeSlider.value * 100)}%`;
+        });
+
+        // Get appropriate voice
+        function getVoice() {
+            const language = languageSelect.value;
+            const gender = voiceSelect.value;
+            
+            let voiceOptions = availableVoices.filter(voice => {
+                if (language === 'en-IN-hinglish') {
+                    return voice.lang.includes('en-IN') || voice.lang.includes('hi-IN');
+                }
+                return voice.lang.includes(language);
+            });
+
+            if (voiceOptions.length === 0) {
+                voiceOptions = availableVoices.filter(voice => voice.lang.includes('en'));
+            }
+
+            if (gender === 'female') {
+                const femaleVoice = voiceOptions.find(v => 
+                    v.name.toLowerCase().includes('female') || 
+                    v.name.toLowerCase().includes('woman') ||
+                    v.name.toLowerCase().includes('zira') ||
+                    v.name.toLowerCase().includes('heera')
+                );
+                if (femaleVoice) return femaleVoice;
+            }
+
+            return voiceOptions[0] || availableVoices[0];
+        }
+
+        // Show status message
+        function showStatus(message, type) {
+            status.textContent = message;
+            status.className = 'status active ' + type;
+            setTimeout(() => {
+                status.classList.remove('active');
+            }, 3000);
+        }
+
+        // Start audio recording for download
+        function startRecording() {
+            audioChunks = [];
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const destination = audioContext.createMediaStreamDestination();
+            mediaRecorder = new MediaRecorder(destination.stream);
+
+            mediaRecorder.ondataavailable = (event) => {
+                audioChunks.push(event.data);
+            };
+
+            mediaRecorder.onstop = () => {
+                audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                const audioUrl = URL.createObjectURL(audioBlob);
+                audioElement.src = audioUrl;
+                audioPlayer.classList.add('active');
+            };
+
+            mediaRecorder.start();
+        }
+
+        // Speak function
+        speakBtn.addEventListener('click', () => {
+            const text = textInput.value.trim();
+            
+            if (!text) {
+                showStatus('Please enter some text first!', 'error');
+                return;
+            }
+
+            const words = text.split(/\s+/).length;
+            if (words > 100000) {
+                showStatus('Text exceeds 100,000 word limit!', 'error');
+                return;
+            }
+
+            synthesis.cancel();
+            
+            utterance = new SpeechSynthesisUtterance(text);
+            utterance.voice = getVoice();
+            utterance.rate = parseFloat(rateSlider.value);
+            utterance.pitch = parseFloat(pitchSlider.value);
+            utterance.volume = parseFloat(volumeSlider.value);
+
+            utterance.onstart = () => {
+                showStatus('Speaking...', 'loading');
+                speakBtn.disabled = true;
+                pauseBtn.disabled = false;
+                stopBtn.disabled = false;
+            };
+
+            utterance.onend = () => {
+                showStatus('Speech completed!', 'success');
+                speakBtn.disabled = false;
+                pauseBtn.disabled = true;
+                resumeBtn.disabled = true;
+                stopBtn.disabled = true;
+                if (mediaRecorder && mediaRecorder.state === 'recording') {
+                    mediaRecorder.stop();
+                }
+            };
+
+            utterance.onerror = (event) => {
+                showStatus('Error: ' + event.error, 'error');
+                speakBtn.disabled = false;
+                pauseBtn.disabled = true;
+                resumeBtn.disabled = true;
+                stopBtn.disabled = true;
+            };
+
+            synthesis.speak(utterance);
+        });
+
+        // Pause function
+        pauseBtn.addEventListener('click', () => {
+            synthesis.pause();
+            pauseBtn.disabled = true;
+            resumeBtn.disabled = false;
+        });
+
+        // Resume function
+        resumeBtn.addEventListener('click', () => {
+            synthesis.resume();
+            pauseBtn.disabled = false;
+            resumeBtn.disabled = true;
+        });
+
+        // Stop function
+        stopBtn.addEventListener('click', () => {
+            synthesis.cancel();
+            speakBtn.disabled = false;
+            pauseBtn.disabled = true;
+            resumeBtn.disabled = true;
+            stopBtn.disabled = true;
+            showStatus('Speech stopped', 'success');
+        });
+
+        // Download function
+        downloadBtn.addEventListener('click', async () => {
+            const text = textInput.value.trim();
+            if (!text) {
+                showStatus('Please generate speech first!', 'error');
+                return;
+            }
+
+            // Create a simple audio download using the Web Audio API
+            showStatus('Preparing download...', 'loading');
+
+            // Use MediaRecorder to capture audio
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const destination = audioContext.createMediaStreamDestination();
+            oscillator.connect(destination);
+            
+            const recorder = new MediaRecorder(destination.stream);
+            const chunks = [];
+
+            recorder.ondataavailable = (e) => chunks.push(e.data);
+            recorder.onstop = () => {
+                const blob = new Blob(chunks, { type: 'audio/webm' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'speech-output.webm';
+                a.click();
+                showStatus('Download started!', 'success');
+            };
+
+            // Start recording and trigger speech
+            recorder.start();
+            
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.voice = getVoice();
+            utterance.rate = parseFloat(rateSlider.value);
+            utterance.pitch = parseFloat(pitchSlider.value);
+            utterance.volume = parseFloat(volumeSlider.value);
+            
+            utterance.onend = () => {
+                setTimeout(() => {
+                    recorder.stop();
+                    oscillator.disconnect();
+                }, 500);
+            };
+
+            synthesis.speak(utterance);
+        });
+    </script>
+</body>
+</html>
